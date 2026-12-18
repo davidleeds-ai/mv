@@ -2004,7 +2004,7 @@ $('btnSpkAdd').onclick=()=>{
   $('chkSpk').checked=O.spk=true;rebuild();
 };
 $('btnSpkDel').onclick=()=>{const f=fxNow();if(f.sx&&f.sx.length){f.sx.pop();rebuild();}};
-$('inTitle').addEventListener('input',e=>{title=e.target.value.trim()||'SONG TITLE';rebuild();});
+$('inTitle').addEventListener('input',e=>{customSongTitle=!!e.target.value.trim();title=e.target.value.trim()||(audioFile&&cleanName(audioFile.name))||'SONG TITLE';rebuild();});
 
 /* ---------------------------------------------------------------- options */
 function range(id,out,fmt,cb){
@@ -2178,6 +2178,7 @@ $('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('ba
 $('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
 $('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
 $('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
+$('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
 const effects={chkBars:'showBars',chkVu:'vu',chkSpk:'spk',selVuStyle:'vuStyle'};
 for(const [id,field] of Object.entries(effects)){
   $(id).addEventListener('change',()=>{
@@ -2186,7 +2187,8 @@ for(const [id,field] of Object.entries(effects)){
   });
 }
 const fileKey=f=>JSON.stringify([f.name,f.size,f.lastModified]);
-let songKey=null,backgroundFile=null,lyricRequest=0,lastAutomaticTitle='';
+let customSongTitle=false;
+let songKey=null,backgroundFile=null,lyricRequest=0;
 let setupSignature='',restoringSetup=0,storageWarning=false,setupDb;
 function syncEffectControls(){
   for(const [id,field] of Object.entries(effects)){
@@ -2213,11 +2215,11 @@ function setupStore(){
 function saveSongSetup(){
   if(!songKey||restoringSetup||loadingAudio)return;
   const options=structuredClone(O),controls=getControls(),effects=[...explicitEffects];
-  const signature=JSON.stringify([options,controls,effects,backgroundFile&&fileKey(backgroundFile),lyrFile&&fileKey(lyrFile)]);
+  const signature=JSON.stringify([options,controls,effects,customSongTitle,backgroundFile&&fileKey(backgroundFile),lyrFile&&fileKey(lyrFile)]);
   if(signature===setupSignature)return;
   setupSignature=signature;
   const key=songKey;
-  const data={options,controls,effects,title,backgroundFile,lyrFile,lyrText};
+  const data={options,controls,effects,title,customSongTitle,backgroundFile,lyrFile,lyrText};
   setupStore().then(db=>{
     const tx=db.transaction('songs','readwrite');
     tx.objectStore('songs').put(data,key);
@@ -2244,7 +2246,7 @@ async function readSongSetup(key){
     }finally{clearTimeout(timer);}
   }catch(error){warnSetupStorage();return null;}
 }
-async function restoreSongSetup(saved,request){
+async function restoreSongSetup(saved,request,file){
   restoringSetup=request;
   try{
     ++imageRequest;++lyricRequest;
@@ -2257,7 +2259,10 @@ async function restoreSongSetup(saved,request){
     applySetupControls(saved.controls);
     explicitEffects.clear();
     for(const field of saved.effects||[])explicitEffects.add(field);
-    title=saved.title;
+    // Older records could contain a title carried over from another song.
+    customSongTitle=saved.customSongTitle===true&&!!saved.title?.trim();
+    title=customSongTitle?saved.title:(cleanName(file.name)||'SONG TITLE');
+    $('inTitle').value=title;
     lyrFile=saved.lyrFile;lyrText=saved.lyrText;
     if(lyrFile)$('nLyric').textContent=lyrFile.name;
     if(saved.backgroundFile)await applyBackground(saved.backgroundFile,true);
@@ -2271,6 +2276,7 @@ $('btnResetSetup').onclick=()=>{
   Object.assign(O,structuredClone(defaultSettings));
   applySetupControls(defaultControls);
   explicitEffects.clear();
+  customSongTitle=false;
   $('inTitle').value=title=audioFile?(cleanName(audioFile.name)||'SONG TITLE'):'SONG TITLE';
   $('setupMessage').textContent='';
   loadLyrics();
@@ -2317,8 +2323,9 @@ $('fAudio').addEventListener('change',async e=>{
     const key=fileKey(f);
     const saved=await readSongSetup(key);
     if(request!==audioRequest)return;
-    if(saved)await restoreSongSetup(saved,request);
+    if(saved)await restoreSongSetup(saved,request,f);
     else if(key!==previousKey){
+      customSongTitle=false;
       $('inTitle').value=title=cleanName(f.name)||'SONG TITLE';
       if(previousKey){
         ++lyricRequest;
