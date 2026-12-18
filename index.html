@@ -103,6 +103,8 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
       <div class="fname" id="nLyric">선택 안 됨</div>
       <div class="hint" aria-live="polite" id="lyrInfo">가사를 읽으면 여기에 결과가 표시됩니다.</div>
       <label class="f"><span class="lab">영상 제목 (화면과 파일 이름에 쓰입니다)</span><input type="text" id="inTitle" maxlength="80" placeholder="SONG TITLE" autocomplete="off"></label>
+      <button class="btn" type="button" id="btnResetSetup">노래 설정 초기화</button>
+      <span class="small" id="setupMessage" role="status"></span>
       <label class="f"><span class="lab">영상 크기</span>
         <select id="selSize"><option value="portrait">세로 9:16 (1080×1920)</option><option value="landscape">가로 16:9 (1920×1080)</option><option value="square">정사각형 1:1 (1080×1080)</option></select></label>
       <label class="f"><span class="lab">배경 모드</span>
@@ -132,7 +134,9 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
       <details class="fold"><summary>제목과 외곽선</summary><div class="fold-body">
         <label class="f"><span class="lab">제목 크기<span class="v" id="vTitleScale">100%</span></span><input type="range" id="rngTitleScale" min="50" max="300" step="5" value="100"></label>
         <div class="two">
-          <label class="f"><span class="lab">제목 글꼴</span><select id="selTitleFont"><option value="-1">가사와 같게</option><option value="0">고딕 굵게</option><option value="1">좁은 고딕 굵게</option><option value="2">명조 굵게</option><option value="3">고정폭 굵게</option><option value="4">Noto Sans KR · 고딕</option><option value="5">Noto Serif KR · 명조</option><option value="6">고운돋움</option><option value="7">고운바탕</option><option value="8">검은고딕</option><option value="9">배민 주아</option><option value="10">나눔손글씨 펜</option><option value="11">배민 도현</option><option value="12">맑은 고딕 보통</option><option value="13">바탕</option><option value="14">Georgia</option><option value="15">Arial Black</option><option value="16">Noto Sans KR 굵게</option><option value="17">Noto Serif KR 보통</option><option value="18">나눔고딕</option><option value="19">나눔명조</option><option value="20">나눔손글씨 붓</option><option value="21">동해 독도</option><option value="22">송명</option><option value="23">스탠다드</option><option value="24">오스왈드</option><option value="25">플레이페어</option><option value="26">Great Vibes</option><option value="27">Allura</option><option value="28">Parisienne</option><option value="29">Dancing Script</option><option value="30">Alex Brush</option><option value="31">Caveat</option><option value="32">Playfair Display Italic</option><option value="33">Cormorant Garamond Italic</option><option value="34">Baskervville Italic</option><option value="35">Instrument Serif Italic</option></select></label>
+          <label class="f"><span class="lab">제목 세로 위치<span class="v" id="vTitleY"></span></span><input type="range" id="rngTitleY" min="-1" max="100" value="-1"></label>
+        <label class="f"><span class="lab">제목 가로 위치<span class="v" id="vTitleX"></span></span><input type="range" id="rngTitleX" min="-1" max="100" value="-1"></label>
+        <label class="f"><span class="lab">제목 글꼴</span><select id="selTitleFont"><option value="-1">가사와 같게</option><option value="0">고딕 굵게</option><option value="1">좁은 고딕 굵게</option><option value="2">명조 굵게</option><option value="3">고정폭 굵게</option><option value="4">Noto Sans KR · 고딕</option><option value="5">Noto Serif KR · 명조</option><option value="6">고운돋움</option><option value="7">고운바탕</option><option value="8">검은고딕</option><option value="9">배민 주아</option><option value="10">나눔손글씨 펜</option><option value="11">배민 도현</option><option value="12">맑은 고딕 보통</option><option value="13">바탕</option><option value="14">Georgia</option><option value="15">Arial Black</option><option value="16">Noto Sans KR 굵게</option><option value="17">Noto Serif KR 보통</option><option value="18">나눔고딕</option><option value="19">나눔명조</option><option value="20">나눔손글씨 붓</option><option value="21">동해 독도</option><option value="22">송명</option><option value="23">스탠다드</option><option value="24">오스왈드</option><option value="25">플레이페어</option><option value="26">Great Vibes</option><option value="27">Allura</option><option value="28">Parisienne</option><option value="29">Dancing Script</option><option value="30">Alex Brush</option><option value="31">Caveat</option><option value="32">Playfair Display Italic</option><option value="33">Cormorant Garamond Italic</option><option value="34">Baskervville Italic</option><option value="35">Instrument Serif Italic</option></select></label>
           <label class="f"><span class="lab">제목 색상</span><select id="selTitleColor"><option value="#ebe8e1">흰색</option><option value="gold">금색</option><option value="silver">은색</option><option value="#d6ff00">형광 라임</option><option value="#ff43d0">형광 핑크</option><option value="#2cffff">형광 시안</option><option value="#ff7e31">형광 오렌지</option><option value="custom">사용자 지정</option></select></label>
         </div>
         <div class="two">
@@ -260,6 +264,16 @@ function applyLang(){
     i18nAttr.set(e,m);
   });
 }
+const setupLabels={
+  'Title position ↕':['제목 세로 위치','タイトルの縦位置','标题垂直位置','Posición vertical del título'],
+  'Title position ↔':['제목 가로 위치','タイトルの横位置','标题水平位置','Posición horizontal del título'],
+  'Reset song settings':['노래 설정 초기화','曲の設定をリセット','重置歌曲设置','Restablecer ajustes de la canción'],
+  'Saved settings restored':['저장한 설정을 불러왔습니다','保存した設定を復元しました','已恢复保存的设置','Ajustes guardados restaurados'],
+  'Song settings could not be saved in this browser.':['이 브라우저에 노래 설정을 저장하지 못했습니다.','設定を保存できませんでした。','无法保存歌曲设置。','No se pudieron guardar los ajustes.']
+};
+for(const [en,translations] of Object.entries(setupLabels)){
+  ['en','ja','zh','es'].forEach((lang,i)=>{I18N[lang][translations[0]]=i?translations[i]:en;});
+}
 function initLang(){
   let l=null;
   try{l=localStorage.getItem('svm-lang');}catch(e){}
@@ -336,7 +350,7 @@ FONTS.push(
 const hasCjk=s=>/[̀-￿]/.test(s);
 const SEGS=18,FW=1000,FH=600;
 
-const O={titleScale:1,titleFont:-1,titleColor:'#ebe8e1',titleStroke:.04,titleEdge:'#000000',lyricStroke:null,lyricEdge:'#000000',size:'portrait',quad:null,bars:8,palette:0,style:'rack',font:0,scale:1,color:'#e6e4dc',hot:'',
+const O={titleX:null,titleY:null,titleScale:1,titleFont:-1,titleColor:'#ebe8e1',titleStroke:.04,titleEdge:'#000000',lyricStroke:null,lyricEdge:'#000000',size:'portrait',quad:null,bars:8,palette:0,style:'rack',font:0,scale:1,color:'#e6e4dc',hot:'',
   pos:0,title:true,section:true,progress:true,erase:true,flash:false,fast:true,offset:.5,guide:false,showBars:false,vu:false,photoFit:true,background:'auto',general:false,motion:true,photoMotion:'auto',motionPower:.4,vuReal:true,vuStyle:'real',vuCol:null,spk:false,spkAmt:.8,fx:null,shade:.5};
 
 function defaultQuad(key){
@@ -816,6 +830,8 @@ function makeScene(o,W,H,img,lines,marks,title,dur,video=null){
       c.font=captionFont(font,size);
       const max=lw-2*x, measured=c.measureText(text).width;
       if(measured>max){size*=max/measured;c.font=captionFont(font,size);}
+      if(o.titleX!=null)x=60+o.titleX*Math.max(0,lw-120-c.measureText(text).width);
+      if(o.titleY!=null)cy=size*.65+o.titleY*Math.max(0,lh-size*1.3);
     }else c.font=fnt(size,opt.mono);
     c.textAlign=opt.align||'left';c.textBaseline='middle';
     if(opt.mono){c.fillStyle=color;c.fillText(text,x,cy);}
@@ -1263,6 +1279,7 @@ function sizePreview(){
 let rbT=0;
 function schedule(){clearTimeout(rbT);rbT=setTimeout(rebuild,40);}
 function rebuild(){
+  saveSongSetup();
   if(!img){paint();return;}
   sizePreview();
   plain=document.createElement('canvas');plain.width=W;plain.height=H;
@@ -1735,6 +1752,52 @@ function detectRack(img){
     p:n.p.map(v=>v*inv),tip:n.tip.map(v=>v*inv),a:n.a.map(v=>v*inv),b:n.b.map(v=>v*inv),wid:n.wid*inv,color:n.color
   }):null);
 
+  // A display between a matched pair of meter faces is stronger evidence
+  // than a collection of bright pixels elsewhere in the photograph.
+  const center=findCenterDisplay(keptMeters.map(m=>m.quad||rect(m.box)));
+  if(center){
+    res.bars=center.quad?.map(p=>p.map(v=>v*inv))||null;
+    res._barsBox=center.box;
+    res.barCount=0;
+  }
+  function findCenterDisplay(quads){
+    const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    let best=null;
+    for(let i=0;i<quads.length-1;i++){
+      const a=quads[i],b=quads[i+1],height=(length(a[1],a[2])+length(b[0],b[3]))/2;
+      const gap=b[0][0]-a[1][0],width=(length(a[0],a[1])+length(b[0],b[1]))/2;
+      if(height<6||gap<width*.24||gap>width*1.9||Math.abs(a[1][1]-b[0][1])>height*.75||
+        Math.abs(length(a[1],a[2])-length(b[0],b[3]))>height*.65)continue;
+      const q=[a[1],b[0],b[3],a[2]],map=homo(q);
+      let lit=0,dark=0,minX=1,maxX=0,minY=1;
+      const columns=new Set();
+      for(let y=3;y<47;y++)for(let x=4;x<60;x++){
+        const u=x/64,v=y/48,[px,py]=map(u,v);
+        const ix=Math.round(px),iy=Math.round(py);
+        if(ix<0||ix>=w||iy<0||iy>=h)continue;
+        const k=iy*w+ix;
+        if(Y[k]<.21)dark++;
+        const hue=H[k];
+        if(V[k]<.67||S[k]<.53||hue>162)continue;
+        lit++;columns.add(x);minX=Math.min(minX,u);maxX=Math.max(maxX,u);minY=Math.min(minY,v);
+      }
+      const score=lit*dark;
+      if(!best||score>best.score){
+        const left=Math.max(.08,minX-.1),right=Math.min(.92,maxX+.1),top=Math.max(.03,minY-.15);
+        const quad=lit>=15&&columns.size>=5&&dark>=750&&right-left>=.2?
+          [map(left,top),map(right,top),map(right,.96),map(left,.96)]:null;
+        const box=quad?{x0:Math.floor(quad[0][0]),x1:Math.ceil(quad[1][0]),
+          y0:Math.floor(Math.min(quad[0][1],quad[1][1])),y1:Math.ceil(Math.max(quad[2][1],quad[3][1]))}:null;
+        best={quad,box,score};
+      }
+    }
+    if(best&&!best.quad&&res.bars){
+      const xs=res.bars.map(p=>p[0]/inv);
+      if(w>=h||Math.max(...xs)-Math.min(...xs)<w*.65)return null;
+    }
+    return best;
+  }
+
   /* ---- speaker: strongest circle (gradient Hough) */
   const sm=2,gw=Math.floor(w/sm),gh=Math.floor(h/sm),GN=gw*gh,gy=new Float32Array(GN);
   for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let s=0;for(let dy=0;dy<sm;dy++)for(let dx=0;dx<sm;dx++)s+=Y[(y*sm+dy)*w+x*sm+dx];gy[y*gw+x]=s/(sm*sm);}
@@ -1856,7 +1919,13 @@ function reframe(change){
   const previousSize=O.size;
   const before=photoPlacement(img,...SIZES[O.size],O.offset,O.photoFit);
   change();
-  if(O.general){if(O.size!==previousSize)O.quad=null;return;}
+  if(O.general){
+    if(O.quad&&O.size!==previousSize){
+      const [oldW,oldH]=SIZES[previousSize],[newW,newH]=SIZES[O.size];
+      O.quad=O.quad.map(([x,y])=>[x*newW/oldW,y*newH/oldH]);
+    }
+    return;
+  }
   const after=photoPlacement(img,...SIZES[O.size],O.offset,O.photoFit),scale=after.scale/before.scale;
   const point=([x,y])=>[(x-before.x)*scale+after.x,(y-before.y)*scale+after.y];
   const quad=q=>q?q.map(point):null;
@@ -1893,7 +1962,7 @@ function autoFind(){
     $('chkBars').checked=O.showBars=!!O.quad;
     if(O.showBars){
       found.push(t('막대'));
-      if(r.barCount&&r.barCount!==O.bars){
+      if(!explicitEffects.has('bars')&&r.barCount&&r.barCount!==O.bars){
         $('rngBars').value=r.barCount;$('rngBars').dispatchEvent(new Event('input'));
       }
     }
@@ -1927,7 +1996,7 @@ function autoFind(){
     rebuild();
   }
 }
-$('btnAuto').onclick=autoFind;
+$('btnAuto').onclick=()=>autoFind();
 $('btnSpkAdd').onclick=()=>{
   const f=fxNow(),[lw,lh]=SIZES[O.size],L=allSp(f),b=L[L.length-1];
   const r=b[2],below=b[1]+r*2.1<=lh-r*.5;
@@ -1940,11 +2009,14 @@ $('inTitle').addEventListener('input',e=>{title=e.target.value.trim()||'SONG TIT
 /* ---------------------------------------------------------------- options */
 function range(id,out,fmt,cb){
   const el=$(id),o=$(out);
-  const apply=()=>{o.textContent=fmt(+el.value);cb(+el.value);};
+  const display=()=>{o.textContent=fmt(+el.value);};
+  rangeDisplays.set(id,display);
+  const apply=()=>{display();cb(+el.value);};
   el.addEventListener('input',()=>{apply();});
   el.addEventListener('change',()=>{schedule();});
   o.textContent=fmt(+el.value);
 }
+const rangeDisplays=new Map();
 let anaT=0,analysisRequest=0,imageRequest=0,audioRequest=0;
 range('rngBars','vBars',v=>v,v=>{O.bars=v;schedule();clearTimeout(anaT);anaT=setTimeout(runAnalysis,400);});
 range('rngOff','vOff',v=>v+'%',v=>{reframe(()=>{O.offset=v/100;});schedule();});
@@ -1954,13 +2026,13 @@ range('rngSpk','vSpk',v=>v+'%',v=>{O.spkAmt=v/100;schedule();});
 range('rngScale','vScale',v=>v+'%',v=>{O.scale=v/100;schedule();});
 const bindSel=(id,cb)=>$(id).addEventListener('change',e=>{cb(e.target.value);schedule();});
 const bindChk=(id,cb)=>$(id).addEventListener('change',e=>{cb(e.target.checked);schedule();});
-bindSel('selSize',v=>{reframe(()=>{O.size=v;});O.pos=defaultPos(O.style,v);$('rngPos').value=Math.round(O.pos*100);$('vPos').textContent=Math.round(O.pos*100)+'%';rebuild();});
+bindSel('selSize',v=>{reframe(()=>{O.size=v;});rebuild();});
 bindSel('selBackground',v=>{O.background=v;if(img)autoFind();});
 bindChk('chkMotion',v=>{O.motion=v;});
 bindSel('selPhotoMotion',v=>{O.photoMotion=v;});
 range('rngMotion','vMotion',v=>v+'%',v=>{O.motionPower=v/100;schedule();});
-bindSel('selPalette',v=>{O.palette=+v;if(O.palette===4&&O.bars<20){const r=$('rngBars');r.value=24;r.dispatchEvent(new Event('input'));}});
-bindSel('selStyle',v=>{O.style=v;O.pos=defaultPos(v,O.size);$('rngPos').value=Math.round(O.pos*100);$('vPos').textContent=Math.round(O.pos*100)+'%';});
+bindSel('selPalette',v=>{O.palette=+v;});
+bindSel('selStyle',v=>{O.style=v;});
 let fontSheet;
 async function loadCaptionFont(index){
   const font=FONTS[index];
@@ -2009,6 +2081,8 @@ bindSel('selTitleFont',v=>{
 for(const [input,property,select] of [['pickTitleColor','titleColor','selTitleColor'],['pickLyricColor','color','selColor'],['pickTitleStroke','titleEdge'],['pickLyricStroke','lyricEdge']]){
   $(input).addEventListener('input',e=>{O[property]=e.target.value;if(select)$(select).value='custom';schedule();});
 }
+range('rngTitleX','vTitleX',v=>v<0?t('자동'):v+'%',v=>{O.titleX=v<0?null:v/100;schedule();});
+range('rngTitleY','vTitleY',v=>v<0?t('자동'):v+'%',v=>{O.titleY=v<0?null:v/100;schedule();});
 range('rngTitleScale','vTitleScale',v=>v+'%',v=>{O.titleScale=v/100;schedule();});
 range('rngTitleStroke','vTitleStroke',v=>v+'%',v=>{O.titleStroke=v/100;schedule();});
 range('rngLyricStroke','vLyricStroke',v=>v<0?t('자동'):v+'%',v=>{O.lyricStroke=v<0?null:v/100;schedule();});
@@ -2070,8 +2144,8 @@ function followBackground(video,t){
   const target=backgroundTime(video,t);
   if(!video.seeking&&Math.abs(video.currentTime-target)>.18)video.currentTime=target;
 }
-$('fImage').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;
+$('fImage').addEventListener('change',e=>{const file=e.target.files[0];if(file)applyBackground(file);});
+async function applyBackground(f,restore=false){
   const request=++imageRequest;
   const isVideo=f.type.startsWith('video/')||/.(mp4|webm|mov|m4v)$/i.test(f.name);
   try{
@@ -2080,9 +2154,121 @@ $('fImage').addEventListener('change',async e=>{
     stopPlay();releaseVideo(backgroundVideo);
     backgroundVideo=media.video;
     if(backgroundVideo)backgroundVideo.addEventListener('seeked',()=>{if(!playing&&!busy)paint();});
-    img=media.poster;imgName=f.name;$('nImage').textContent=f.name;O.quad=null;O.fx=null;autoFind();updateReady();
+    const same=backgroundFile&&fileKey(backgroundFile)===fileKey(f);
+    backgroundFile=f;img=media.poster;imgName=f.name;$('nImage').textContent=f.name;if(!restore&&!same){
+      const previousToggles={showBars:O.showBars,vu:O.vu,spk:O.spk,vuStyle:O.vuStyle,vuReal:O.vuReal};
+      O.quad=null;O.fx=null;autoFind();
+      for(const field of ['showBars','vu','spk','vuStyle','vuReal']){
+        if(explicitEffects.has(field))O[field]=previousToggles[field];
+      }
+      if(!O.general&&!O.quad)O.showBars=false;
+      syncEffectControls();
+    }
+    rebuild();updateReady();
   }catch(err){if(request===imageRequest)$('nImage').textContent=isVideo?t('동영상을 읽을 수 없습니다.'):t('이미지를 열 수 없습니다');}
-});
+}
+const setupInputs=[...document.querySelectorAll(
+  'input[id]:not([type=file]):not(#seek), select[id], textarea[id]'
+)].filter(el=>!['selLang','selTarget','selStep'].includes(el.id));
+const getControls=()=>Object.fromEntries(setupInputs.map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
+const defaultSettings=structuredClone(O),defaultControls=getControls();
+const explicitEffects=new Set();
+$('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
+$('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
+const effects={chkBars:'showBars',chkVu:'vu',chkSpk:'spk',selVuStyle:'vuStyle'};
+for(const [id,field] of Object.entries(effects)){
+  $(id).addEventListener('change',()=>{
+    explicitEffects.add(field);
+    if(field==='vuStyle')explicitEffects.add('vuReal');
+  });
+}
+const fileKey=f=>JSON.stringify([f.name,f.size,f.lastModified]);
+let songKey=null,backgroundFile=null,lyricRequest=0,lastAutomaticTitle='';
+let setupSignature='',restoringSetup=0,storageWarning=false,setupDb;
+function syncEffectControls(){
+  for(const [id,field] of Object.entries(effects)){
+    const el=$(id);
+    if(el.type==='checkbox')el.checked=O[field];else el.value=O[field];
+  }
+}
+function applySetupControls(values){
+  for(const el of setupInputs){
+    if(!Object.hasOwn(values,el.id))continue;
+    if(el.type==='checkbox')el.checked=values[el.id];else el.value=values[el.id];
+  }
+  for(const refresh of rangeDisplays.values())refresh();
+}
+function setupStore(){
+  return setupDb??=new Promise((resolve,reject)=>{
+    const request=indexedDB.open('spectrum-video-maker-setups',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('songs');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(new Error('Song settings database is blocked'));
+  });
+}
+function saveSongSetup(){
+  if(!songKey||restoringSetup)return;
+  const options=structuredClone(O),controls=getControls(),effects=[...explicitEffects];
+  const signature=JSON.stringify([options,controls,effects,backgroundFile&&fileKey(backgroundFile),lyrFile&&fileKey(lyrFile)]);
+  if(signature===setupSignature)return;
+  setupSignature=signature;
+  const key=songKey;
+  const data={options,controls,effects,title,backgroundFile,lyrFile,lyrText};
+  setupStore().then(db=>{
+    const tx=db.transaction('songs','readwrite');
+    tx.objectStore('songs').put(data,key);
+    tx.onabort=warnSetupStorage;
+  }).catch(warnSetupStorage);
+}
+function warnSetupStorage(){
+  if(storageWarning)return;
+  storageWarning=true;
+  $('setupMessage').textContent=t('이 브라우저에 노래 설정을 저장하지 못했습니다.');
+}
+async function readSongSetup(key){
+  try{
+    const db=await setupStore();
+    return await new Promise((resolve,reject)=>{
+      const request=db.transaction('songs').objectStore('songs').get(key);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+  }catch(error){warnSetupStorage();return null;}
+}
+async function restoreSongSetup(saved,request){
+  restoringSetup=request;
+  try{
+    ++imageRequest;++lyricRequest;
+    releaseVideo(backgroundVideo);
+    img=backgroundVideo=backgroundFile=null;imgName='';
+    $('nImage').textContent=$('nLyric').textContent=t('선택 안 함');
+    $('fImage').value=$('fLyric').value='';
+    $('autoMsg').hidden=true;
+    Object.assign(O,structuredClone(defaultSettings),saved.options);
+    applySetupControls(saved.controls);
+    explicitEffects.clear();
+    for(const field of saved.effects||[])explicitEffects.add(field);
+    title=saved.title;
+    lyrFile=saved.lyrFile;lyrText=saved.lyrText;
+    if(lyrFile)$('nLyric').textContent=lyrFile.name;
+    if(saved.backgroundFile)await applyBackground(saved.backgroundFile,true);
+    if(request!==audioRequest)return;
+    $('setupMessage').textContent=t('저장한 설정을 불러왔습니다');
+    loadCaptionFont(O.font).then(()=>{if(request===audioRequest)rebuild();});
+    if(O.titleFont>=0)loadCaptionFont(O.titleFont).then(()=>{if(request===audioRequest)rebuild();});
+  }finally{if(restoringSetup===request)restoringSetup=0;}
+}
+$('btnResetSetup').onclick=()=>{
+  Object.assign(O,structuredClone(defaultSettings));
+  applySetupControls(defaultControls);
+  explicitEffects.clear();
+  $('inTitle').value=title=audioFile?(cleanName(audioFile.name)||'SONG TITLE'):'SONG TITLE';
+  $('setupMessage').textContent='';
+  loadLyrics();
+  if(img)autoFind();
+  rebuild();runAnalysis();
+};
 const audioChannels=()=>Array.from({length:Math.min(2,audioBuf.numberOfChannels)},(_,i)=>audioBuf.getChannelData(i));
 async function runAnalysis(){
   if(!mono||busy)return;
@@ -2096,6 +2282,10 @@ async function runAnalysis(){
 }
 $('fAudio').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
+  e.target.value='';
+  saveSongSetup();
+  const previousKey=songKey;
+  songKey=null;
   const request=++audioRequest;++analysisRequest;clearTimeout(anaT);
   stopPlay();live=false;curT=0;A=null;audioBuf=null;mono=null;updateReady();
   $('play').disabled=true;$('seek').disabled=true;
@@ -2108,8 +2298,17 @@ $('fAudio').addEventListener('change',async e=>{
     sr=audioBuf.sampleRate;dur=audioBuf.duration;
     const ch=audioBuf.numberOfChannels;mono=new Float32Array(audioBuf.length);
     for(let c=0;c<ch;c++){const d=audioBuf.getChannelData(c);for(let i=0;i<mono.length;i++)mono[i]+=d[i]/ch;}
-    title=cleanName(f.name)||'SONG TITLE';
-    $('inTitle').value=title;
+    const key=fileKey(f);
+    const saved=await readSongSetup(key);
+    if(request!==audioRequest)return;
+    if(saved)await restoreSongSetup(saved,request);
+    else if(!previousKey&&$('inTitle').value.trim()==='')$('inTitle').value=title=cleanName(f.name)||'SONG TITLE';
+    else if($('inTitle').value===lastAutomaticTitle||(!previousKey&&$('inTitle').value==='SONG TITLE'))$('inTitle').value=title=cleanName(f.name)||'SONG TITLE';
+    if(request!==audioRequest)return;
+    songKey=key;
+    lastAutomaticTitle=cleanName(f.name)||'SONG TITLE';
+    setupSignature='';
+    if(!saved&&!storageWarning)$('setupMessage').textContent='';
     $('time').textContent='00:00 / '+mmss(dur);
     $('play').disabled=false;$('seek').disabled=false;$('seek').value=0;
     loadLyrics();rebuild();
@@ -2118,7 +2317,9 @@ $('fAudio').addEventListener('change',async e=>{
 });
 $('fLyric').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
-  lyrFile=f;$('nLyric').textContent=f.name;lyrText=decodeText(await f.arrayBuffer());
+  const request=++lyricRequest;
+  const value=decodeText(await f.arrayBuffer());if(request!==lyricRequest)return;
+  lyrFile=f;$('nLyric').textContent=f.name;lyrText=value;
   $('selLyr').value='1';loadLyrics();rebuild();
 });
 $('selLyr').addEventListener('change',()=>{loadLyrics();rebuild();});
