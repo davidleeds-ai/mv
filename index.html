@@ -2017,6 +2017,7 @@ function range(id,out,fmt,cb){
   o.textContent=fmt(+el.value);
 }
 const rangeDisplays=new Map();
+let loadingAudio=false;
 let anaT=0,analysisRequest=0,imageRequest=0,audioRequest=0;
 range('rngBars','vBars',v=>v,v=>{O.bars=v;schedule();clearTimeout(anaT);anaT=setTimeout(runAnalysis,400);});
 range('rngOff','vOff',v=>v+'%',v=>{reframe(()=>{O.offset=v/100;});schedule();});
@@ -2175,6 +2176,8 @@ const defaultSettings=structuredClone(O),defaultControls=getControls();
 const explicitEffects=new Set();
 $('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
 $('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
+$('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
+$('rngBars').addEventListener('input',e=>{if(e.isTrusted)explicitEffects.add('bars');});
 const effects={chkBars:'showBars',chkVu:'vu',chkSpk:'spk',selVuStyle:'vuStyle'};
 for(const [id,field] of Object.entries(effects)){
   $(id).addEventListener('change',()=>{
@@ -2208,7 +2211,7 @@ function setupStore(){
   });
 }
 function saveSongSetup(){
-  if(!songKey||restoringSetup)return;
+  if(!songKey||restoringSetup||loadingAudio)return;
   const options=structuredClone(O),controls=getControls(),effects=[...explicitEffects];
   const signature=JSON.stringify([options,controls,effects,backgroundFile&&fileKey(backgroundFile),lyrFile&&fileKey(lyrFile)]);
   if(signature===setupSignature)return;
@@ -2228,12 +2231,17 @@ function warnSetupStorage(){
 }
 async function readSongSetup(key){
   try{
-    const db=await setupStore();
-    return await new Promise((resolve,reject)=>{
+    const read=setupStore().then(db=>new Promise((resolve,reject)=>{
       const request=db.transaction('songs').objectStore('songs').get(key);
       request.onsuccess=()=>resolve(request.result);
       request.onerror=()=>reject(request.error);
-    });
+    }));
+    let timer;
+    try{
+      return await Promise.race([read,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(new Error('Song settings lookup timed out')),3000);
+      })]);
+    }finally{clearTimeout(timer);}
   }catch(error){warnSetupStorage();return null;}
 }
 async function restoreSongSetup(saved,request){
@@ -2283,37 +2291,69 @@ async function runAnalysis(){
 $('fAudio').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   e.target.value='';
+  if(busy)return;
   saveSongSetup();
   const previousKey=songKey;
-  songKey=null;
-  const request=++audioRequest;++analysisRequest;clearTimeout(anaT);
-  stopPlay();live=false;curT=0;A=null;audioBuf=null;mono=null;updateReady();
-  $('play').disabled=true;$('seek').disabled=true;
-  status(t('음악 읽는 중…'));$('nAudio').textContent=f.name;
+  const previousName=audioFile?.name||$('nAudio').textContent;
+  const request=++audioRequest;
+  ++analysisRequest;
+  clearTimeout(anaT);
+  stopPlay();
+  loadingAudio=true;
+  $('play').disabled=$('seek').disabled=true;
+  updateReady();
+  setProg(0);
+  status(t('음악 읽는 중…'));
+  $('nAudio').textContent=f.name;
   try{
     const bytes=await f.arrayBuffer();
     const decoded=await ac().decodeAudioData(bytes.slice(0));
     if(request!==audioRequest)return;
-    audioFile=f;audioRaw=bytes;audioBuf=decoded;
-    sr=audioBuf.sampleRate;dur=audioBuf.duration;
-    const ch=audioBuf.numberOfChannels;mono=new Float32Array(audioBuf.length);
-    for(let c=0;c<ch;c++){const d=audioBuf.getChannelData(c);for(let i=0;i<mono.length;i++)mono[i]+=d[i]/ch;}
+    const data=new Float32Array(decoded.length);
+    for(let c=0;c<decoded.numberOfChannels;c++){
+      const channel=decoded.getChannelData(c);
+      for(let i=0;i<data.length;i++)data[i]+=channel[i]/decoded.numberOfChannels;
+    }
     const key=fileKey(f);
     const saved=await readSongSetup(key);
     if(request!==audioRequest)return;
     if(saved)await restoreSongSetup(saved,request);
-    else if(!previousKey&&$('inTitle').value.trim()==='')$('inTitle').value=title=cleanName(f.name)||'SONG TITLE';
-    else if($('inTitle').value===lastAutomaticTitle||(!previousKey&&$('inTitle').value==='SONG TITLE'))$('inTitle').value=title=cleanName(f.name)||'SONG TITLE';
+    else if(key!==previousKey){
+      $('inTitle').value=title=cleanName(f.name)||'SONG TITLE';
+      if(previousKey){
+        ++lyricRequest;
+        lyrFile=lyrText=null;
+        $('fLyric').value='';
+        $('nLyric').textContent=t('선택 안 함');
+        $('selLyr').value='0';
+        $('t0').value=$('t1').value='';
+      }
+    }
     if(request!==audioRequest)return;
-    songKey=key;
-    lastAutomaticTitle=cleanName(f.name)||'SONG TITLE';
-    setupSignature='';
+    audioFile=f;audioRaw=bytes;audioBuf=decoded;
+    mono=data;sr=decoded.sampleRate;dur=decoded.duration;
+    live=false;curT=0;A=null;
+    resultBlob=null;resultName='';$('btnSave').hidden=true;
+    songKey=key;setupSignature='';
     if(!saved&&!storageWarning)$('setupMessage').textContent='';
     $('time').textContent='00:00 / '+mmss(dur);
-    $('play').disabled=false;$('seek').disabled=false;$('seek').value=0;
-    loadLyrics();rebuild();
+    $('seek').value=0;
+    try{loadLyrics();}
+    catch(error){lines=[];marks=[];console.warn('Unable to read lyrics',error);}
+    rebuild();
     await runAnalysis();
-  }catch(err){if(request!==audioRequest)return;status(t('음악을 읽을 수 없습니다: ')+(err&&err.message?err.message:err));audioBuf=null;mono=null;updateReady();}
+  }catch(err){
+    if(request!==audioRequest)return;
+    $('nAudio').textContent=audioFile===f?f.name:previousName;
+    status(t('음악을 읽을 수 없습니다: ')+(err?.message||f.name));
+  }finally{
+    if(request===audioRequest){
+      loadingAudio=false;
+      saveSongSetup();
+      $('play').disabled=$('seek').disabled=!audioBuf;
+      updateReady();
+    }
+  }
 });
 $('fLyric').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -2343,7 +2383,7 @@ function loadLyrics(){
   const sample=lines.slice(0,6).map(c=>mmss(c.s)+'  '+c.t).join('\n');
   $('lyrInfo').textContent=info+(lines.length?t('\n가사 줄 수: ')+lines.length+'\n\n'+sample+(lines.length>6?'\n…':''):'');
 }
-function updateReady(){$('btnRender').disabled=!(img&&mono)||busy;}
+function updateReady(){$('btnRender').disabled=!(img&&mono)||busy||loadingAudio;}
 
 /* ---------------------------------------------------------------- playback */
 function stopPlay(){
@@ -2352,10 +2392,19 @@ function stopPlay(){
   playing=false;cancelAnimationFrame(raf);$('transport').classList.remove('playing');
 }
 function playFrom(t){
-  if(!audioBuf||busy)return;
+  if(!audioBuf||busy||loadingAudio)return;
   stopPlay();
   if(backgroundVideo){followBackground(backgroundVideo,t);backgroundVideo.play().catch(console.warn);}const a=ac();if(a.state==='suspended')a.resume();
   src=a.createBufferSource();src.buffer=audioBuf;src.connect(a.destination);
+  const node=src;
+  node.onended=()=>{
+    if(src!==node)return;
+    curT=dur;
+    stopPlay();
+    $('seek').value=1000;
+    $('time').textContent=mmss(dur)+' / '+mmss(dur);
+    paint();
+  };
   src.start(0,t);startCtx=a.currentTime;startT=t;playing=true;live=true;
   $('transport').classList.add('playing');
   const loop=()=>{
@@ -2467,7 +2516,7 @@ async function encodeRecorder(an,sc,w,h,fps,nf){
   return new Blob(chunks,{type:mime.split(';')[0]});
 }
 async function render(){
-  if(busy||!img||!mono)return;
+  if(busy||loadingAudio||!img||!mono)return;
   stopPlay();
   busy=true;cancel=false;resultBlob=null;$('btnSave').hidden=true;
   $('btnRender').disabled=true;$('btnCancel').disabled=false;stopPlay();
