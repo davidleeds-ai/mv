@@ -73,7 +73,7 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
 
 <main class="app">
   <div class="head"><span class="tag">RA-990</span><h1>Spectrum Video Maker</h1>
-    <small aria-label="Web version">Web v8</small>
+    <small aria-label="Web version">Web v9</small>
   <select id="selLang" aria-label="Language" style="margin-left:auto;width:auto"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option><option value="es">Español</option></select>
     <span class="sub">음악 + 배경 이미지 → 스펙트럼과 자막이 있는 MP4</span></div>
 
@@ -287,6 +287,7 @@ const setupLabels={
   'Cancel caption generation':['자막 생성 취소','字幕生成をキャンセル','取消生成字幕','Cancelar la generación'],
   'Loading the caption model…':['자막 인식 모델을 불러오는 중…','字幕モデルを読み込み中…','正在加载字幕模型…','Cargando el modelo de subtítulos…'],
   'Caption generation cancelled.':['자막 생성을 취소했습니다.','字幕生成をキャンセルしました。','已取消生成字幕。','Se canceló la generación.'],
+  'Repeated phrase detected. Listen to this section and edit it before applying.':['같은 문구가 반복됩니다. 이 구간을 듣고 자막을 수정한 뒤 적용하세요.','同じ語句が繰り返されています。該当箇所を聞き、編集してから適用してください。','检测到重复短语。请听这一段并编辑字幕后再应用。','Se detectó una frase repetida. Escucha ese tramo y edita antes de aplicar.'],
   'Captions are ready to apply.':['생성된 자막을 확인하고 적용하세요.','生成した字幕を確認して適用してください。','请检查并应用字幕。','Revisa y aplica los subtítulos generados.'],
   'Edit automatic captions (SRT)':['자동 자막 편집 (SRT)','自動字幕を編集（SRT）','编辑自动字幕 (SRT)','Editar subtítulos automáticos (SRT)'],
   'Apply edited captions':['편집한 자막 적용','編集した字幕を適用','应用编辑后的字幕','Aplicar subtítulos editados'],
@@ -2497,7 +2498,7 @@ function cancelLocalCaption(showMessage=false){
 }
 $('captionCancel').onclick=()=>cancelLocalCaption(true);
 function makeCaptionWorker(){
-  return new Worker(new URL('./caption-worker.js',location.href),{type:'module'});
+  return new Worker(new URL('./caption-worker.js?v=9',location.href),{type:'module'});
 }
 async function captionSamples(buffer){
   const sampleRate=16000;
@@ -2519,6 +2520,38 @@ function whisperWords(chunks){
     words.push({type:'word',text:chunk.text,start,end});
   }
   return words;
+}
+function rapidCaptionRepeat(words){
+  const tokens=[];
+  for(const word of words){
+    if(word.type!=='word')continue;
+    const text=word.text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').trim();
+    if(!text)continue;
+    for(const part of text.split(/\s+/u))tokens.push({part,start:word.start,end:word.end});
+  }
+  for(let i=0;i<tokens.length;i++){
+    for(let size=2;size<=8&&i+size*3<=tokens.length;size++){
+      const first=tokens[i],last=tokens[i+size*3-1];
+      if(last.end-first.start>3.5||last.end<first.start)continue;
+      const phrase=tokens.slice(i,i+size).map(token=>token.part);
+      if(new Set(phrase).size<2||phrase.join('').length<5)continue;
+      if(phrase.every((part,j)=>part===tokens[i+size+j].part&&part===tokens[i+size*2+j].part))return first.start;
+    }
+  }
+  return null;
+}
+function showCaptionReview(draft,repeatTime){
+  const editor=$('captionDraft');
+  const cues=parseSrt(draft);
+  const index=cues.findIndex(cue=>cue.e>=repeatTime);
+  const cue=cues[Math.max(0,index)];
+  if(!cue)return;
+  const start=draft.indexOf(captionTimestamp(cue.s));
+  if(start>=0){
+    editor.focus({preventScroll:true});
+    editor.setSelectionRange(start,draft.indexOf('\n\n',start)<0?draft.length:draft.indexOf('\n\n',start));
+  }
+  captionStatus(t('같은 문구가 반복됩니다. 이 구간을 듣고 자막을 수정한 뒤 적용하세요.')+' · '+mmss(repeatTime));
 }
 $('captionGenerate').onclick=async()=>{
   if(busy||loadingAudio||captionJob)return;
@@ -2550,9 +2583,12 @@ $('captionGenerate').onclick=async()=>{
       if(data.type==='recognizing')captionStatus(t('보컬을 인식하는 중…'));
       if(data.type==='result'){
         captionJob=null;updateCaptionButtons();
-        const draft=wordsToSrt(whisperWords(data.chunks),dur);
+        const words=whisperWords(data.chunks);
+        const draft=wordsToSrt(words,dur);
         if(!draft){captionStatus(t('시간 정보가 있는 가사를 찾지 못했습니다.'));return;}
         $('captionDraft').value=draft;
+        const repeatTime=rapidCaptionRepeat(words);
+        if(repeatTime!==null){showCaptionReview(draft,repeatTime);return;}
         if(job.lyricsVersion===lyricRequest&&!busy)applyCaptionDraft();
         else captionStatus(t('생성된 자막을 확인하고 적용하세요.'));
       }
