@@ -73,7 +73,7 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
 
 <main class="app">
   <div class="head"><span class="tag">RA-990</span><h1>Spectrum Video Maker</h1>
-    <small aria-label="Web version">Web v9</small>
+    <small aria-label="Web version">Web v10</small>
   <select id="selLang" aria-label="Language" style="margin-left:auto;width:auto"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option><option value="es">Español</option></select>
     <span class="sub">음악 + 배경 이미지 → 스펙트럼과 자막이 있는 MP4</span></div>
 
@@ -94,12 +94,15 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
   </section>
 
   <section class="ctrl">
-    <div class="grp">
-      <h2>파일</h2>
+    <details class="grp fold" open><summary>파일</summary><div class="fold-body">
       <label class="filebtn">음악 선택 (mp3, m4a, wav …)<input type="file" id="fAudio" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus"></label>
       <div class="fname" id="nAudio">선택 안 됨</div>
       <label class="filebtn">배경 사진 또는 동영상 선택<input type="file" id="fImage" accept="image/*,video/*,.mp4,.webm,.mov,.m4v"></label>
       <div class="fname" id="nImage">선택 안 됨</div>
+      <button class="btn" type="button" id="btnResetSetup">노래 설정 초기화</button>
+      <span class="small" id="setupMessage" role="status"></span>
+    </div></details>
+    <details class="grp fold" open><summary>자막</summary><div class="fold-body">
       <label class="filebtn">가사 파일 선택<input type="file" id="fLyric" accept=".srt,.lrc,.txt,text/plain"></label>
       <div class="fname" id="nLyric">선택 안 됨</div>
       <div class="hint" aria-live="polite" id="lyrInfo">가사를 읽으면 여기에 결과가 표시됩니다.</div>
@@ -115,10 +118,36 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
       <button class="btn" type="button" id="captionApply">편집한 자막 적용</button>
       <button class="btn" type="button" id="captionSave">SRT 저장</button>
       </div></details>
+      <label class="f"><span class="lab">자막 종류</span>
+        <select id="selStyle"><option value="rack">랙 패널 (제목 + 앞뒤 가사)</option><option value="karaoke">큰 가사 한 줄 (윤곽선)</option><option value="subtitle">영화 자막</option><option value="word">단어 하이라이트 (틱톡·쇼츠)</option><option value="label">라벨 박스 (둥근 박스)</option><option value="type">타자기 (한 글자씩)</option><option value="pop">팝업 (통통 튀며 등장)</option><option value="neon">네온 (빛나는 글씨)</option><option value="sweep">노래방 색 채우기</option><option value="pulse">발광 펄스</option><option value="rise">슬라이드 업</option><option value="fade">페이드</option><option value="outline">굵은 외곽선</option><option value="wordsIn">단어 순차 등장</option><option value="marker">단어 밑줄 강조</option><option value="wordFlash">단어별 순간 발광</option><option value="wipe">가로 와이프</option><option value="zoomIn">확대 등장</option><option value="floatIn">옆으로 슬라이드</option><option value="lowerThird">하단 자막 카드</option></select></label>
+      <div class="two">
+        <label class="f"><span class="lab">글꼴</span>
+          <select id="selFont"><option value="0">고딕 굵게</option><option value="1">좁은 고딕 굵게</option><option value="2">명조 굵게</option><option value="3">고정폭 굵게</option><option value="4">Noto Sans KR · 고딕</option><option value="5">Noto Serif KR · 명조</option><option value="6">고운돋움</option><option value="7">고운바탕</option><option value="8">검은고딕</option><option value="9">배민 주아</option><option value="10">나눔손글씨 펜</option><option value="11">배민 도현</option><option value="12">맑은 고딕 보통</option><option value="13">바탕</option><option value="14">Georgia</option><option value="15">Arial Black</option><option value="16">Noto Sans KR 굵게</option><option value="17">Noto Serif KR 보통</option><option value="18">나눔고딕</option><option value="19">나눔명조</option><option value="20">나눔손글씨 붓</option><option value="21">동해 독도</option><option value="22">송명</option><option value="23">스탠다드</option><option value="24">오스왈드</option><option value="25">플레이페어</option><option value="26">Great Vibes</option><option value="27">Allura</option><option value="28">Parisienne</option><option value="29">Dancing Script</option><option value="30">Alex Brush</option><option value="31">Caveat</option><option value="32">Playfair Display Italic</option><option value="33">Cormorant Garamond Italic</option><option value="34">Baskervville Italic</option><option value="35">Instrument Serif Italic</option></select></label>
+        <label class="f"><span class="lab">글자 색</span>
+          <select id="selColor"><option value="#e6e4dc">흰색</option><option value="#ffe046">노랑</option><option value="#21deff">하늘</option><option value="#46ff3e">초록</option><option value="#ff78c8">분홍</option><option value="#ff9628">주황</option><option value="gold">금색</option><option value="silver">은색</option><option value="#d6ff00">형광 라임</option><option value="#ff43d0">형광 핑크</option><option value="#2cffff">형광 시안</option><option value="#ff7e31">형광 오렌지</option><option value="custom">사용자 지정</option></select></label>
+      </div>
+      <label class="f"><span class="lab">글자 크기<span class="v" id="vScale">100%</span></span><input type="range" id="rngScale" min="50" max="200" value="100"></label>
+      <details class="fold"><summary>자막 세부 설정</summary><div class="fold-body">
+      <label class="f"><span class="lab">자막 위치 (위 0% ~ 아래 100%)<span class="v" id="vPos">0%</span></span><input type="range" id="rngPos" min="0" max="100" value="0"></label>
+      <label class="f"><span class="lab">가사 뒤 어둡게 (0% = 사진 그대로)<span class="v" id="vShade">50%</span></span><input type="range" id="rngShade" min="0" max="100" value="50"></label>
+      <label class="f"><span class="lab">강조 단어 (쉼표로 구분, 포함된 줄은 초록색)</span><input type="text" id="txtHot" placeholder="예: BOOM, PUNCH"></label>
+      <label class="chk"><input type="checkbox" id="chkTitle" checked>곡 제목 표시</label>
+      <label class="chk"><input type="checkbox" id="chkSection" checked>[Chorus] 같은 구간 이름 표시</label>
+      <label class="chk"><input type="checkbox" id="chkProg" checked>진행 막대와 시간 표시</label>
+      </div></details>
+      <details class="fold"><summary>가사 출처 및 타이밍</summary><div class="fold-body">
+      <label class="f"><span class="lab">가사 출처</span>
+        <select id="selLyr"><option value="0">자동: 음악 파일 속 가사 태그</option><option value="1">가사 파일 (.srt .lrc .txt)</option><option value="2">가사 없음</option></select></label>
+      <div class="two">
+        <label class="f"><span class="lab">노래 시작(초)</span><input type="number" id="t0" min="0" step="0.5" placeholder="비우면 처음"></label>
+        <label class="f"><span class="lab">노래 끝(초)</span><input type="number" id="t1" min="0" step="0.5" placeholder="비우면 끝"></label>
+      </div>
+      <div class="hint">타이밍 없는 가사는 곡 길이에 맞춰 균등 배분됩니다. 시작·끝 초를 알면 입력하세요.</div>
+      </div></details>
+    </div></details>
+    <details class="grp fold"><summary>화면 및 효과</summary><div class="fold-body">
       <label class="f"><span class="lab">영상 제목 (화면과 파일 이름에 쓰입니다)</span><input type="text" id="inTitle" maxlength="80" placeholder="SONG TITLE" autocomplete="off"></label>
       <button class="btn" type="button" id="btnTitleFromFile">음악 파일명으로 제목 설정</button>
-      <button class="btn" type="button" id="btnResetSetup">노래 설정 초기화</button>
-      <span class="small" id="setupMessage" role="status"></span>
       <label class="f"><span class="lab">영상 크기</span>
         <select id="selSize"><option value="portrait">세로 9:16 (1080×1920)</option><option value="landscape">가로 16:9 (1920×1080)</option><option value="square">정사각형 1:1 (1080×1080)</option></select></label>
       <label class="f"><span class="lab">배경 모드</span>
@@ -132,19 +161,6 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
         <select id="selPhotoMotion"><option value="auto">사진 분석으로 자동 선택</option><option value="portrait">인물 입체 효과 (중앙 인물)</option><option value="landscape">풍경 (하늘·물·나뭇잎)</option><option value="zoom">부드러운 줌만</option></select></label>
       <label class="f"><span class="lab">사진 움직임 강도<span class="v" id="vMotion">40%</span></span><input type="range" id="rngMotion" min="0" max="100" value="40"></label>
       <div class="hint" id="autoMsg" aria-live="polite" hidden></div>
-    </div>
-
-    <div class="grp">
-      <h2>자막</h2>
-      <label class="f"><span class="lab">자막 종류</span>
-        <select id="selStyle"><option value="rack">랙 패널 (제목 + 앞뒤 가사)</option><option value="karaoke">큰 가사 한 줄 (윤곽선)</option><option value="subtitle">영화 자막</option><option value="word">단어 하이라이트 (틱톡·쇼츠)</option><option value="label">라벨 박스 (둥근 박스)</option><option value="type">타자기 (한 글자씩)</option><option value="pop">팝업 (통통 튀며 등장)</option><option value="neon">네온 (빛나는 글씨)</option><option value="sweep">노래방 색 채우기</option><option value="pulse">발광 펄스</option><option value="rise">슬라이드 업</option><option value="fade">페이드</option><option value="outline">굵은 외곽선</option><option value="wordsIn">단어 순차 등장</option><option value="marker">단어 밑줄 강조</option><option value="wordFlash">단어별 순간 발광</option><option value="wipe">가로 와이프</option><option value="zoomIn">확대 등장</option><option value="floatIn">옆으로 슬라이드</option><option value="lowerThird">하단 자막 카드</option></select></label>
-      <div class="two">
-        <label class="f"><span class="lab">글꼴</span>
-          <select id="selFont"><option value="0">고딕 굵게</option><option value="1">좁은 고딕 굵게</option><option value="2">명조 굵게</option><option value="3">고정폭 굵게</option><option value="4">Noto Sans KR · 고딕</option><option value="5">Noto Serif KR · 명조</option><option value="6">고운돋움</option><option value="7">고운바탕</option><option value="8">검은고딕</option><option value="9">배민 주아</option><option value="10">나눔손글씨 펜</option><option value="11">배민 도현</option><option value="12">맑은 고딕 보통</option><option value="13">바탕</option><option value="14">Georgia</option><option value="15">Arial Black</option><option value="16">Noto Sans KR 굵게</option><option value="17">Noto Serif KR 보통</option><option value="18">나눔고딕</option><option value="19">나눔명조</option><option value="20">나눔손글씨 붓</option><option value="21">동해 독도</option><option value="22">송명</option><option value="23">스탠다드</option><option value="24">오스왈드</option><option value="25">플레이페어</option><option value="26">Great Vibes</option><option value="27">Allura</option><option value="28">Parisienne</option><option value="29">Dancing Script</option><option value="30">Alex Brush</option><option value="31">Caveat</option><option value="32">Playfair Display Italic</option><option value="33">Cormorant Garamond Italic</option><option value="34">Baskervville Italic</option><option value="35">Instrument Serif Italic</option></select></label>
-        <label class="f"><span class="lab">글자 색</span>
-          <select id="selColor"><option value="#e6e4dc">흰색</option><option value="#ffe046">노랑</option><option value="#21deff">하늘</option><option value="#46ff3e">초록</option><option value="#ff78c8">분홍</option><option value="#ff9628">주황</option><option value="gold">금색</option><option value="silver">은색</option><option value="#d6ff00">형광 라임</option><option value="#ff43d0">형광 핑크</option><option value="#2cffff">형광 시안</option><option value="#ff7e31">형광 오렌지</option><option value="custom">사용자 지정</option></select></label>
-      </div>
-      <label class="f"><span class="lab">글자 크기<span class="v" id="vScale">100%</span></span><input type="range" id="rngScale" min="50" max="200" value="100"></label>
       <details class="fold"><summary>제목과 외곽선</summary><div class="fold-body">
         <label class="f"><span class="lab">제목 크기<span class="v" id="vTitleScale">100%</span></span><input type="range" id="rngTitleScale" min="50" max="300" step="5" value="100"></label>
         <div class="two">
@@ -166,30 +182,6 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
           <label class="f"><span class="lab">가사 외곽선 색상</span><input type="color" id="pickLyricStroke" value="#000000"></label>
         </div>
       </div></details>
-      <details class="fold"><summary>자막 세부 설정</summary><div class="fold-body">
-      <label class="f"><span class="lab">자막 위치 (위 0% ~ 아래 100%)<span class="v" id="vPos">0%</span></span><input type="range" id="rngPos" min="0" max="100" value="0"></label>
-      <label class="f"><span class="lab">가사 뒤 어둡게 (0% = 사진 그대로)<span class="v" id="vShade">50%</span></span><input type="range" id="rngShade" min="0" max="100" value="50"></label>
-      <label class="f"><span class="lab">강조 단어 (쉼표로 구분, 포함된 줄은 초록색)</span><input type="text" id="txtHot" placeholder="예: BOOM, PUNCH"></label>
-      <label class="chk"><input type="checkbox" id="chkTitle" checked>곡 제목 표시</label>
-      <label class="chk"><input type="checkbox" id="chkSection" checked>[Chorus] 같은 구간 이름 표시</label>
-      <label class="chk"><input type="checkbox" id="chkProg" checked>진행 막대와 시간 표시</label>
-      </div></details>
-    </div>
-    <div class="grp">
-      <h2>MP4 만들기</h2>
-      <div class="row">
-        <button class="btn go" type="button" id="btnRender" disabled>MP4 만들기</button>
-        <button class="btn stop" type="button" id="btnCancel" disabled>취소</button>
-      </div>
-      <progress id="prog" max="1000" value="0"></progress>
-      <div class="status" id="status">음악과 이미지를 선택하세요</div>
-      <button class="btn" type="button" id="btnSave" hidden>완성된 영상 저장</button>
-      <details class="fold"><summary>출력 설정</summary><div class="fold-body">
-      <label class="chk"><input type="checkbox" id="chkFast" checked>빠른 모드 (24fps, 2/3 해상도)</label>
-      </div></details>
-      <div class="hint">만드는 동안 이 탭을 열어 두세요. 최신 Chrome/Edge에서는 실시간보다 빠르게 만들고, 그렇지 않은 브라우저에서는 곡 길이만큼 걸립니다.</div>
-    </div>
-    <details class="fold"><summary>고급 설정</summary><div class="fold-body">
       <details class="fold"><summary>화면과 막대</summary><div class="fold-body">
       <label class="f"><span class="lab">막대 색</span>
         <select id="selPalette"><option value="0">Hi-fi (초록/하늘/파랑)</option><option value="1">Fire (노랑/빨강)</option><option value="2">Neon (분홍/보라)</option><option value="3">Ice (흰색/파랑)</option><option value="4">McIntosh (하늘 → 초록 → 노랑 → 빨강)</option></select></label>
@@ -238,15 +230,19 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
         <button class="btn" type="button" id="btnSpkDel">마지막 스피커 지우기</button>
       </div>
       </div></details>
-      <details class="fold"><summary>가사</summary><div class="fold-body">
-      <label class="f"><span class="lab">가사 출처</span>
-        <select id="selLyr"><option value="0">자동: 음악 파일 속 가사 태그</option><option value="1">가사 파일 (.srt .lrc .txt)</option><option value="2">가사 없음</option></select></label>
-      <div class="two">
-        <label class="f"><span class="lab">노래 시작(초)</span><input type="number" id="t0" min="0" step="0.5" placeholder="비우면 처음"></label>
-        <label class="f"><span class="lab">노래 끝(초)</span><input type="number" id="t1" min="0" step="0.5" placeholder="비우면 끝"></label>
+    </div></details>
+    <details class="grp fold" open><summary>MP4 만들기</summary><div class="fold-body">
+      <div class="row">
+        <button class="btn go" type="button" id="btnRender" disabled>MP4 만들기</button>
+        <button class="btn stop" type="button" id="btnCancel" disabled>취소</button>
       </div>
-      <div class="hint">타이밍 없는 가사는 곡 길이에 맞춰 균등 배분됩니다. 시작·끝 초를 알면 입력하세요.</div>
+      <progress id="prog" max="1000" value="0"></progress>
+      <div class="status" id="status">음악과 이미지를 선택하세요</div>
+      <button class="btn" type="button" id="btnSave" hidden>완성된 영상 저장</button>
+      <details class="fold"><summary>출력 설정</summary><div class="fold-body">
+      <label class="chk"><input type="checkbox" id="chkFast" checked>빠른 모드 (24fps, 2/3 해상도)</label>
       </div></details>
+      <div class="hint">만드는 동안 이 탭을 열어 두세요. 최신 Chrome/Edge에서는 실시간보다 빠르게 만들고, 그렇지 않은 브라우저에서는 곡 길이만큼 걸립니다.</div>
     </div></details>
   </section>
 </main>
@@ -279,6 +275,10 @@ function applyLang(){
   });
 }
 const setupLabels={
+  'Screen and effects':['화면 및 효과','画面とエフェクト','画面和效果','Pantalla y efectos'],
+  'Lyrics source and timing':['가사 출처 및 타이밍','歌詞の出典と時間','歌词来源和时间','Fuente y tiempos de letra'],
+  'Rechecking gaps in the captions…':['자막이 비어 있는 구간을 다시 듣는 중…','字幕のない区間を再確認中…','正在复查字幕空白区间…','Revisando los huecos en los subtítulos…'],
+
   'Song language':['노래 언어','曲の言語','歌曲语言','Idioma de la canción'],
   'Vocal-only file (optional)':['보컬만 있는 파일 (선택)','ボーカル音源（任意）','仅人声音频（可选）','Pista vocal (opcional)'],
   'Generate AI captions':['AI 자동 자막 만들기','AI字幕を生成','生成 AI 字幕','Generar subtítulos con IA'],
@@ -2498,7 +2498,7 @@ function cancelLocalCaption(showMessage=false){
 }
 $('captionCancel').onclick=()=>cancelLocalCaption(true);
 function makeCaptionWorker(){
-  return new Worker(new URL('./caption-worker.js?v=9',location.href),{type:'module'});
+  return new Worker(new URL('./caption-worker.js?v=10',location.href),{type:'module'});
 }
 async function captionSamples(buffer){
   const sampleRate=16000;
@@ -2581,6 +2581,7 @@ $('captionGenerate').onclick=async()=>{
         captionStatus(t('자막 인식 모델을 불러오는 중…')+progress);
       }
       if(data.type==='recognizing')captionStatus(t('보컬을 인식하는 중…'));
+      if(data.type==='rechecking')captionStatus(t('자막이 비어 있는 구간을 다시 듣는 중…'));
       if(data.type==='result'){
         captionJob=null;updateCaptionButtons();
         const words=whisperWords(data.chunks);
