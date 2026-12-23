@@ -73,7 +73,7 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
 
 <main class="app">
   <div class="head"><span class="tag">RA-990</span><h1>Spectrum Video Maker</h1>
-    <small aria-label="Web version">Web v6</small>
+    <small aria-label="Web version">Web v8</small>
   <select id="selLang" aria-label="Language" style="margin-left:auto;width:auto"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option><option value="es">Español</option></select>
     <span class="sub">음악 + 배경 이미지 → 스펙트럼과 자막이 있는 MP4</span></div>
 
@@ -103,6 +103,18 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
       <label class="filebtn">가사 파일 선택<input type="file" id="fLyric" accept=".srt,.lrc,.txt,text/plain"></label>
       <div class="fname" id="nLyric">선택 안 됨</div>
       <div class="hint" aria-live="polite" id="lyrInfo">가사를 읽으면 여기에 결과가 표시됩니다.</div>
+      <details class="fold"><summary>AI 자동 자막 만들기</summary><div class="fold-body">
+      <div class="two">
+        <label class="f"><span class="lab">노래 언어</span><select id="captionLanguage"><option value="">자동</option><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option><option value="ja">日本語</option><option value="zh">中文</option></select></label>
+        <label class="f"><span class="lab">보컬만 있는 파일 (선택)</span><input type="file" id="captionVocals" accept="audio/*,.mp3,.wav,.m4a,.flac"></label>
+      </div>
+      <button class="btn" type="button" id="captionGenerate">AI 자동 자막 만들기</button>
+      <button class="btn" type="button" id="captionCancel" hidden>자막 생성 취소</button>
+      <p class="hint" id="captionState" role="status">처음 실행할 때 인식 모델을 내려받습니다. 음악은 브라우저에서 처리됩니다.</p>
+      <label class="f"><span class="lab">자동 자막 편집 (SRT)</span><textarea id="captionDraft" rows="7" spellcheck="false"></textarea></label>
+      <button class="btn" type="button" id="captionApply">편집한 자막 적용</button>
+      <button class="btn" type="button" id="captionSave">SRT 저장</button>
+      </div></details>
       <label class="f"><span class="lab">영상 제목 (화면과 파일 이름에 쓰입니다)</span><input type="text" id="inTitle" maxlength="80" placeholder="SONG TITLE" autocomplete="off"></label>
       <button class="btn" type="button" id="btnTitleFromFile">음악 파일명으로 제목 설정</button>
       <button class="btn" type="button" id="btnResetSetup">노래 설정 초기화</button>
@@ -227,15 +239,6 @@ progress{width:100%;height:12px;accent-color:var(--led-g)}
       </div>
       </div></details>
       <details class="fold"><summary>가사</summary><div class="fold-body">
-      <div class="two">
-        <label class="f"><span class="lab">노래 언어</span><select id="captionLanguage"><option value="">자동</option><option value="ko">한국어</option><option value="en">English</option><option value="es">Español</option><option value="ja">日本語</option><option value="zh">中文</option></select></label>
-        <label class="f"><span class="lab">보컬만 있는 파일 (선택)</span><input type="file" id="captionVocals" accept="audio/*,.mp3,.wav,.m4a,.flac"></label>
-      </div>
-      <button class="btn" type="button" id="captionGenerate">AI 자동 자막 만들기</button>
-      <p class="hint" id="captionState" role="status">생성을 누르면 음악 또는 선택한 보컬 파일이 ElevenLabs로 전송되며 API 사용량이 차감됩니다.</p>
-      <label class="f"><span class="lab">자동 자막 편집 (SRT)</span><textarea id="captionDraft" rows="7" spellcheck="false"></textarea></label>
-      <button class="btn" type="button" id="captionApply">편집한 자막 적용</button>
-      <button class="btn" type="button" id="captionSave">SRT 저장</button>
       <label class="f"><span class="lab">가사 출처</span>
         <select id="selLyr"><option value="0">자동: 음악 파일 속 가사 태그</option><option value="1">가사 파일 (.srt .lrc .txt)</option><option value="2">가사 없음</option></select></label>
       <div class="two">
@@ -279,12 +282,16 @@ const setupLabels={
   'Song language':['노래 언어','曲の言語','歌曲语言','Idioma de la canción'],
   'Vocal-only file (optional)':['보컬만 있는 파일 (선택)','ボーカル音源（任意）','仅人声音频（可选）','Pista vocal (opcional)'],
   'Generate AI captions':['AI 자동 자막 만들기','AI字幕を生成','生成 AI 字幕','Generar subtítulos con IA'],
-  'Generating sends the song or vocal track to ElevenLabs and uses API credits.':['생성을 누르면 음악 또는 선택한 보컬 파일이 ElevenLabs로 전송되며 API 사용량이 차감됩니다.','生成すると音源がElevenLabsに送信され、APIクレジットを消費します。','生成会将音频发送至 ElevenLabs 并消耗 API 额度。','Se envía el audio a ElevenLabs y se consumen créditos de API.'],
+  'The first run downloads the model. Music is processed in this browser.':['처음 실행할 때 인식 모델을 내려받습니다. 음악은 브라우저에서 처리됩니다.','初回はモデルをダウンロードします。音源はブラウザで処理されます。','首次运行会下载模型，音乐在浏览器内处理。','La primera vez se descarga el modelo. El audio se procesa en este navegador.'],
+  'Open the app from its web address.':['웹 주소로 앱을 열어 주세요.','Webアドレスからアプリを開いてください。','请通过网址打开应用。','Abre la aplicación desde su dirección web.'],
+  'Cancel caption generation':['자막 생성 취소','字幕生成をキャンセル','取消生成字幕','Cancelar la generación'],
+  'Loading the caption model…':['자막 인식 모델을 불러오는 중…','字幕モデルを読み込み中…','正在加载字幕模型…','Cargando el modelo de subtítulos…'],
+  'Caption generation cancelled.':['자막 생성을 취소했습니다.','字幕生成をキャンセルしました。','已取消生成字幕。','Se canceló la generación.'],
+  'Captions are ready to apply.':['생성된 자막을 확인하고 적용하세요.','生成した字幕を確認して適用してください。','请检查并应用字幕。','Revisa y aplica los subtítulos generados.'],
   'Edit automatic captions (SRT)':['자동 자막 편집 (SRT)','自動字幕を編集（SRT）','编辑自动字幕 (SRT)','Editar subtítulos automáticos (SRT)'],
   'Apply edited captions':['편집한 자막 적용','編集した字幕を適用','应用编辑后的字幕','Aplicar subtítulos editados'],
   'Save SRT':['SRT 저장','SRTを保存','保存 SRT','Guardar SRT'],
   'Select a song first.':['먼저 음악을 선택하세요.','先に曲を選択してください。','请先选择歌曲。','Selecciona una canción primero.'],
-  'Open the app with the included caption server.':['동봉된 자동 자막 서버로 앱을 열어 주세요.','付属の字幕サーバーでアプリを開いてください。','请通过附带的字幕服务器打开应用。','Abre la aplicación con el servidor de subtítulos incluido.'],
   'Recognizing vocals…':['보컬을 인식하는 중…','ボーカルを認識中…','正在识别人声…','Reconociendo la voz…'],
   'No timed vocals were recognized.':['시간 정보가 있는 가사를 찾지 못했습니다.','タイムスタンプ付きの歌詞が見つかりませんでした。','未识别到带时间信息的歌词。','No se reconocieron letras con tiempos.'],
   'Captions applied to the song.':['곡에 자막을 적용했습니다.','字幕を適用しました。','已为歌曲应用字幕。','Subtítulos aplicados a la canción.'],
@@ -2341,7 +2348,7 @@ $('fAudio').addEventListener('change',async e=>{
   const previousKey=songKey;
   const previousName=audioFile?.name||$('nAudio').textContent;
   const request=++audioRequest;
-  captionJob?.abort();
+  cancelLocalCaption();
   $('captionVocals').value='';
   ++analysisRequest;
   clearTimeout(anaT);
@@ -2386,7 +2393,7 @@ $('fAudio').addEventListener('change',async e=>{
     live=false;curT=0;A=null;
     resultBlob=null;resultName='';$('btnSave').hidden=true;
     songKey=key;setupSignature='';
-    captionStatus('');
+    captionStatus(t('처음 실행할 때 인식 모델을 내려받습니다. 음악은 브라우저에서 처리됩니다.'));
     if(!saved&&!storageWarning)$('setupMessage').textContent='';
     $('time').textContent='00:00 / '+mmss(dur);
     $('seek').value=0;
@@ -2475,31 +2482,84 @@ $('captionSave').onclick=()=>{
   link.href=url;link.download=(audioFile?cleanName(audioFile.name):'captions')+'.srt';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 };
-let captionJob=null;
-$('captionGenerate').onclick=async()=>{
-  if(!audioFile||loadingAudio){captionStatus(t('먼저 음악을 선택하세요.'));return;}
-  if(!['localhost','127.0.0.1'].includes(location.hostname)){captionStatus(t('동봉된 자동 자막 서버로 앱을 열어 주세요.'));return;}
-  const input=$('captionVocals').files[0]||audioFile;
-  const request=audioRequest,lyricsVersion=lyricRequest;
-  const job=new AbortController();
-  captionJob?.abort();captionJob=job;
-  $('captionGenerate').disabled=true;
-  captionStatus(t('보컬을 인식하는 중…'));
-  try{
-    const query=new URLSearchParams({language:$('captionLanguage').value,name:input.name});
-    const result=await fetch('/api/auto-captions?'+query,{method:'POST',body:input,signal:job.signal});
-    const data=await result.json();
-    if(!result.ok)throw new Error(data.error||String(result.status));
-    if(request!==audioRequest||captionJob!==job)return;
-    const draft=wordsToSrt(Array.isArray(data.words)?data.words:[],dur);
-    if(!draft){captionStatus(t('시간 정보가 있는 가사를 찾지 못했습니다.'));return;}
-    $('captionDraft').value=draft;
-    if(lyricsVersion===lyricRequest&&!busy)applyCaptionDraft();
-  }catch(error){
-    if(error.name!=='AbortError'&&request===audioRequest)captionStatus(t('자동 자막 생성 실패')+' · '+error.message);
-  }finally{
-    if(captionJob===job){captionJob=null;$('captionGenerate').disabled=busy;}
+let captionWorker=null,captionJob=null;
+function updateCaptionButtons(){
+  $('captionGenerate').disabled=!!captionJob||busy||loadingAudio;
+  $('captionCancel').hidden=!captionJob;
+}
+function cancelLocalCaption(showMessage=false){
+  if(!captionJob)return;
+  captionJob=null;
+  captionWorker?.terminate();
+  captionWorker=null;
+  updateCaptionButtons();
+  if(showMessage)captionStatus(t('자막 생성을 취소했습니다.'));
+}
+$('captionCancel').onclick=()=>cancelLocalCaption(true);
+function makeCaptionWorker(){
+  return new Worker(new URL('./caption-worker.js',location.href),{type:'module'});
+}
+async function captionSamples(buffer){
+  const sampleRate=16000;
+  const context=new OfflineAudioContext(1,Math.max(1,Math.ceil(buffer.duration*sampleRate)),sampleRate);
+  const source=context.createBufferSource();
+  source.buffer=buffer;source.connect(context.destination);source.start();
+  return (await context.startRendering()).getChannelData(0);
+}
+function whisperWords(chunks){
+  const words=[];
+  for(const [i,chunk] of chunks.entries()){
+    if(typeof chunk.text!=='string'||!Array.isArray(chunk.timestamp))continue;
+    const [start,finish]=chunk.timestamp;
+    if(!Number.isFinite(start))continue;
+    const next=chunks[i+1]?.timestamp?.[0];
+    const end=Number.isFinite(finish)&&finish>start?finish:
+      Number.isFinite(next)&&next>start?next:start+.18;
+    if(/^\s/u.test(chunk.text))words.push({type:'spacing'});
+    words.push({type:'word',text:chunk.text,start,end});
   }
+  return words;
+}
+$('captionGenerate').onclick=async()=>{
+  if(busy||loadingAudio||captionJob)return;
+  if(location.protocol==='file:'){captionStatus(t('웹 주소로 앱을 열어 주세요.'));return;}
+  if(!audioBuf){captionStatus(t('먼저 음악을 선택하세요.'));return;}
+  const job={lyricsVersion:lyricRequest};
+  captionJob=job;updateCaptionButtons();
+  const fail=message=>{
+    if(captionJob!==job)return;
+    cancelLocalCaption();
+    captionStatus(t('자동 자막 생성 실패')+' · '+message);
+  };
+  try{
+    captionStatus(t('자막 인식 모델을 불러오는 중…'));
+    const vocal=$('captionVocals').files[0];
+    const buffer=vocal?await ac().decodeAudioData(await vocal.arrayBuffer()):audioBuf;
+    if(captionJob!==job)return;
+    const audio=await captionSamples(buffer);
+    if(captionJob!==job)return;
+    captionWorker??=makeCaptionWorker();
+    captionWorker.onerror=event=>fail(event.message||'Model could not load');
+    captionWorker.onmessage=({data})=>{
+      if(captionJob!==job)return;
+      if(data.type==='error'){fail(data.message);return;}
+      if(data.type==='download'){
+        const progress=Number.isFinite(data.progress)?' '+Math.round(data.progress)+'%':'';
+        captionStatus(t('자막 인식 모델을 불러오는 중…')+progress);
+      }
+      if(data.type==='recognizing')captionStatus(t('보컬을 인식하는 중…'));
+      if(data.type==='result'){
+        captionJob=null;updateCaptionButtons();
+        const draft=wordsToSrt(whisperWords(data.chunks),dur);
+        if(!draft){captionStatus(t('시간 정보가 있는 가사를 찾지 못했습니다.'));return;}
+        $('captionDraft').value=draft;
+        if(job.lyricsVersion===lyricRequest&&!busy)applyCaptionDraft();
+        else captionStatus(t('생성된 자막을 확인하고 적용하세요.'));
+      }
+    };
+    const language={ko:'korean',en:'english',es:'spanish',ja:'japanese',zh:'chinese'}[$('captionLanguage').value];
+    captionWorker.postMessage({audio,language},[audio.buffer]);
+  }catch(error){fail(error.message);}
 };
 function loadLyrics(){
   const mode=+$('selLyr').value;
@@ -2520,7 +2580,7 @@ function loadLyrics(){
   const sample=lines.slice(0,6).map(c=>mmss(c.s)+'  '+c.t).join('\n');
   $('lyrInfo').textContent=info+(lines.length?t('\n가사 줄 수: ')+lines.length+'\n\n'+sample+(lines.length>6?'\n…':''):'');
 }
-function updateReady(){$('btnRender').disabled=!(img&&mono)||busy||loadingAudio;}
+function updateReady(){$('btnRender').disabled=!(img&&mono)||busy||loadingAudio;updateCaptionButtons();}
 
 /* ---------------------------------------------------------------- playback */
 function stopPlay(){
